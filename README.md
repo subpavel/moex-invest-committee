@@ -44,6 +44,18 @@ Synthetic sample by default. Optional MOEX ISS adapter fetches daily TQBR stock 
 
 Read [MOEX ISS documentation](https://docshub.moex.com/docs/protocols/ISS/developer_guide/getting_started), [authentication](https://docshub.moex.com/docs/protocols/ISS/developer_guide/authentication) and the [market data policy](https://www.moex.com/en/datapolicy/). Non-display use can require additional permission. Only enable live ISS requests if your agreement allows this analysis and local processing. Do not publish licensed data, credentials or private portfolios in GitHub.
 
+## Interface previews
+
+Illustrative mockups based on the implemented web interface (not live screenshots):
+
+### Portfolio allocation
+
+![Portfolio UI mockup](docs/portfolio-mockup.svg)
+
+### Swing committee
+
+![Swing UI mockup](docs/swing-mockup.svg)
+
 ## Screenshots
 
 The diagram above is an architecture illustration. To capture the two actual demo screens locally, install the optional Playwright tooling and run:
