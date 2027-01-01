@@ -1,6 +1,9 @@
 import json
 import threading
 import unittest
+from tempfile import TemporaryDirectory
+from pathlib import Path
+from decisions import Journal
 from unittest.mock import patch
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
@@ -95,6 +98,23 @@ class WebTests(unittest.TestCase):
         with patch("server.model_from_env",return_value=None):
             with urlopen(Request(self.base+"/api/evaluate",data=data,headers={"Content-Type":"application/json"})) as response:
                 self.assertEqual(len(json.load(response)["signal_reviews"][0]["reports"]),7)
+    def test_decision_endpoint_no_order(self):
+        def post(path,payload):
+            data=json.dumps(payload).encode()
+            with urlopen(Request(self.base+path,data=data,headers={"Content-Type":"application/json"})) as response:
+                return json.load(response)
+        with TemporaryDirectory() as d, patch("server.JOURNAL",Journal(Path(d)/"journal.sqlite3")), patch("server.model_from_env",return_value=None):
+            data=post("/api/evaluate",{"mode":"swing","ticker":"SBER","question":"demo",
+                "risk":{"capital_rub":100000,"cash_limit_rub":20000}})
+            p=data["signal_reviews"][0]
+            self.assertEqual(p["risk_plan"]["status"],"ready")
+            result=post("/api/decision",{"proposal_id":p["proposal_id"],"decision":"accept"})
+            self.assertTrue(result["saved"])
+            self.assertEqual(result["decision"],"accept")
+            with patch("server.accounts",return_value={"accounts":[{"id":"demo"}]}) as fn:
+                account_result=post("/api/broker/accounts",{"mode":"sandbox","token":"dummy"})
+                self.assertEqual(account_result["accounts"][0]["id"],"demo")
+                fn.assert_called_once_with("sandbox","dummy")
     def test_reject_cross_origin(self):
         with self.assertRaises(HTTPError) as result:
             urlopen(Request(self.base+"/api/evaluate",data=b"{}",headers={"Origin":"https://evil.example","Content-Type":"application/json"}))

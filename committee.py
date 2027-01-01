@@ -11,6 +11,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from macro import collect_macro, manual_macro
 from strategies import analyze_daily, synthetic_bars
+from risk import risk_plan
 
 ROLES = {
     "portfolio": {
@@ -99,7 +100,7 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
     asof = datetime.now(timezone.utc)
     if source == "demo":
         return {"source": "SYNTHETIC DEMO — NOT MARKET DATA", "ticker": ticker, "as_of": asof.isoformat(),
-                "last_close": 104, "volume_ratio": 2.0, "strategy_scan": analyze_daily(synthetic_bars(), synthetic=True),
+                "last_close": 104, "lot_size":10, "currency":"RUB", "volume_ratio": 2.0, "strategy_scan": analyze_daily(synthetic_bars(), synthetic=True),
                 "limitations": "Вымышленные значения исключительно для теста интерфейса."}
     if source != "iss":
         raise ValueError("Неизвестный источник")
@@ -127,11 +128,20 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
     except (KeyError, TypeError, ValueError):
         raise ValueError("ISS не вернул достаточной истории свечей") from None
     avg = sum(volumes[:-1]) / (len(volumes) - 1)
+    lot_size=None;currency=None
+    # Public instrument metadata, separate from candles. Never guess lot size or currency.
+    try:
+        meta=request_json(f"https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/{quote(ticker,safe='')}.json?iss.meta=off&iss.only=securities&securities.columns=LOTSIZE,CURRENCYID",headers=headers)
+        block=meta["securities"];row=dict(zip(block["columns"],block["data"][0]))
+        lot_size=int(row["LOTSIZE"]);currency=row.get("CURRENCYID")
+        if lot_size<=0:lot_size=None
+    except (ValueError,TypeError,KeyError,IndexError):
+        pass
     return {"source": "MOEX ISS daily candles; freshness/entitlement not guaranteed", "ticker": ticker,
             "retrieved_at": asof.isoformat(), "last_bar": bars[-1]["begin"], "last_close": closes[-1],
             "return_sample_pct": round((closes[-1] / closes[0]-1)*100, 2),
             "volume_ratio": round(volumes[-1] / avg, 2) if avg else None,
-            "bars": bars[-10:], "strategy_scan": analyze_daily(bars), "limitations": "Только завершившиеся календарные дни по Москве, без текущей дневной свечи; проверь актуальность и пропуски."}
+            "bars": bars[-10:], "lot_size":lot_size, "currency":currency, "strategy_scan": analyze_daily(bars), "limitations": "Только завершившиеся календарные дни по Москве, без текущей дневной свечи; проверь актуальность и пропуски."}
 
 class LocalModel:
     def __init__(self, base_url, model, key=""):
@@ -183,11 +193,15 @@ def evaluate(payload, model=None):
     candidates=snapshot.get("strategy_scan",{}).get("candidates",[]) if mode=="swing" else []
     reviews=[]
     if candidates:
+        config=payload.get("risk",{})
+        if not isinstance(config,dict):raise ValueError("Некорректные параметры риска")
         # Keep each candidate independent; avoid sending other candidates to its reviewers.
         evidence={k:v for k,v in snapshot.items() if k!="strategy_scan"}
         for candidate in candidates:
-            judged=review_committee(mode,evidence,question,context,model,candidate)
-            reviews.append({"candidate":candidate,**judged})
+            plan=risk_plan(candidate,config,snapshot.get("lot_size"),
+                           snapshot.get("currency") or config.get("currency",""))
+            judged=review_committee(mode,{**evidence,"hypothetical_risk_plan":plan},question,context,model,candidate)
+            reviews.append({"candidate":candidate,"risk_plan":plan,**judged})
         primary=reviews[0]
     else:
         primary=review_committee(mode,snapshot,question,context,model)

@@ -4,6 +4,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from committee import ASSETS, evaluate, model_from_env
 from macro import MANUAL_SOURCES, collect_macro
+from broker import accounts, portfolio
+from decisions import Journal
+JOURNAL = Journal()
 
 PORT = 8765
 HTML = Path(__file__).with_name("index.html")
@@ -40,7 +43,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.trusted():
             return self.reply_json(403, {"error":"Forbidden"})
-        if self.path != "/api/evaluate":
+        if self.path not in ("/api/evaluate","/api/broker/accounts","/api/broker/portfolio","/api/decision"):
             return self.reply_json(404, {"error":"Not found"})
         if self.headers.get_content_type() != "application/json":
             return self.reply_json(415, {"error":"JSON required"})
@@ -49,7 +52,17 @@ class Handler(BaseHTTPRequestHandler):
             if not 1 <= length <= 32000:
                 raise ValueError("Недопустимый размер запроса")
             payload = json.loads(self.rfile.read(length))
-            return self.reply_json(200, evaluate(payload, model_from_env()))
+            if not isinstance(payload,dict):raise ValueError("JSON object required")
+            if self.path=="/api/broker/accounts":
+                return self.reply_json(200,accounts(payload.get("mode"),payload.get("token")))
+            if self.path=="/api/broker/portfolio":
+                return self.reply_json(200,portfolio(payload.get("mode"),payload.get("token"),payload.get("account_id")))
+            if self.path=="/api/decision":
+                return self.reply_json(200,JOURNAL.decide(payload.get("proposal_id"),payload.get("decision")))
+            result=evaluate(payload,model_from_env())
+            for review in result["signal_reviews"]:
+                review["proposal_id"]=JOURNAL.register(review,result["snapshot"].get("ticker"))
+            return self.reply_json(200,result)
         except (ValueError, UnicodeError) as exc:
             # JSON parsing exceptions can include input text; never echo it.
             message = "Некорректный JSON" if isinstance(exc, (json.JSONDecodeError, UnicodeError)) else str(exc)
