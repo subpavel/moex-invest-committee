@@ -24,7 +24,7 @@ with subprocess.Popen(["python", "server.py"], cwd=root, env=env) as server:
             page = browser.new_page(viewport={"width": 1050, "height": 1000}, device_scale_factor=1)
             page.goto("http://127.0.0.1:8765")
             page.locator("#w0").wait_for()
-            for index, weight in [(0, 30),(1,20),(3,15),(4,10),(5,15),(6,5),(7,5)]:
+            for index, weight in [(0, 30),(1,20),(3,10),(4,10),(5,5),(6,5),(7,10),(8,5),(9,5)]:
                 page.locator(f"#w{index}").fill(str(weight))
             page.locator("#question").fill("Как портфель поведёт себя при изменении ставки?")
             page.locator("#context").fill("Учебный сценарий: концентрация, ликвидность и чувствительность фиксированных купонов.")

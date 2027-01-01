@@ -16,9 +16,15 @@ class FakeModel:
 
 class CommitteeTests(unittest.TestCase):
     def test_portfolio(self):
-        snap = portfolio_snapshot({ASSETS[0]:60, ASSETS[5]:40})
+        snap = portfolio_snapshot({ASSETS[0]:60, "Золото":40})
         self.assertEqual(snap["largest_class_pct"],60)
         self.assertEqual(snap["concentration_hhi"],.52)
+    def test_bond_rating_buckets(self):
+        weights = {"Корпоративные A и выше, фиксированный купон": 40, "ВДО, плавающий купон": 10, "Золото": 50}
+        self.assertEqual(portfolio_snapshot(weights)["weights_pct"], weights)
+        self.assertIn("ВДО", portfolio_snapshot(weights)["limitations"])
+        self.assertIn("Корпоративные A и выше, плавающий купон", ASSETS)
+        self.assertIn("ВДО, фиксированный купон", ASSETS)
     def test_bad_weights(self):
         for weights in ({ASSETS[0]:99}, {ASSETS[0]:float("nan")}, {"bad":100}, {ASSETS[0]:True}):
             with self.subTest(weights=weights), self.assertRaises(ValueError):

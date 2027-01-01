@@ -36,7 +36,7 @@ Each analyst sees the same input independently. An arbiter compares their report
 
 ### Portfolio
 
-Only asset classes: fixed-rate and floating-rate OFZ, inflation-linked OFZ, fixed and floating corporate bonds, gold, first-tier equity, cash/money market, foreign-currency bonds. Enter allocation percentages totaling 100; concentration is computed deterministically. Provide bond rating distributions, durations, yields/spreads, inflation, forecasts, fiscal assumptions and dated source links in the context. No individual stock picks. The MVP **does not automatically fetch macro forecasts**; it asks reviewers to flag absent inputs. Sources to consult: [Bank of Russia](https://cbr.ru/), [Ministry of Finance](https://minfin.gov.ru/), [Rosstat](https://rosstat.gov.ru/).
+Only asset classes: fixed-rate and floating-rate OFZ, inflation-linked OFZ, fixed and floating corporate bonds rated A or above (including A− on the relevant scale), separate high-yield bonds (ВДО) with fixed and floating coupons, gold, first-tier equity, cash/money market, foreign-currency bonds. Enter allocation percentages totaling 100; concentration is computed deterministically. Provide bond rating distributions, durations, yields/spreads, inflation, forecasts, fiscal assumptions and dated source links in the context. High-yield (ВДО) is a separate user-defined allocation bucket, not an automatic rating cutoff; state the rating agency, date, spread, and classification rule and avoid double counting. No individual stock picks. The MVP **does not automatically fetch macro forecasts**; it asks reviewers to flag absent inputs. Sources to consult: [Bank of Russia](https://cbr.ru/), [Ministry of Finance](https://minfin.gov.ru/), [Rosstat](https://rosstat.gov.ru/).
 
 ### Swing
 
