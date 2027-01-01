@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="640" viewBox="0 0 1040 640" role="img">
+<title>MOEX Invest Committee: portfolio and swing modes</title>
+<desc>Two independently evaluated committees consume user-supplied evidence. An arbiter combines reports without placing orders.</desc>
+<rect width="1040" height="640" rx="18" fill="#0d1521"/>
+<g font-family="system-ui,Arial,sans-serif" fill="#ecf2f8">
+<text x="38" y="52" font-size="29" font-weight="700">MOEX Invest Committee</text>
+<text x="38" y="83" font-size="15" fill="#a9bed3">Architecture illustration · local research only · no automatic execution</text>
+<rect x="38" y="114" width="964" height="60" rx="12" fill="#172536" stroke="#3b5870"/>
+<text x="520" y="139" font-size="17" font-weight="700" text-anchor="middle">Local web interface</text>
+<text x="520" y="160" font-size="13" text-anchor="middle" fill="#a9bed3">Question + dated evidence • MOEX credentials held only for the request</text>
+<path d="M520 174 V190 H276 V204 M520 190 H764 V204" fill="none" stroke="#79aeda" stroke-width="2"/>
+<rect x="38" y="204" width="474" height="237" rx="14" fill="#172536" stroke="#3b5870"/>
+<rect x="528" y="204" width="474" height="237" rx="14" fill="#172536" stroke="#3b5870"/>
+<text x="58" y="237" font-size="20" font-weight="700" fill="#80d8b0">Long-term portfolio</text>
+<text x="548" y="237" font-size="20" font-weight="700" fill="#8fc8ff">Swing research</text>
+<text x="58" y="264" font-size="14">Asset class weights, ratings, fixed / floating coupons</text>
+<text x="58" y="286" font-size="14">CBR forecasts, rates, inflation, budget (user evidence)</text>
+<text x="548" y="264" font-size="14">Ticker, daily candles, volume, news catalysts</text>
+<text x="548" y="286" font-size="14">MOEX ISS or explicitly labeled synthetic demo</text>
+<g font-size="15" font-weight="600">
+<rect x="58" y="307" width="434" height="37" rx="7" fill="#203849"/><text x="72" y="331">Graham · margin of safety</text>
+<rect x="58" y="351" width="434" height="37" rx="7" fill="#203849"/><text x="72" y="375">Buffett · quality and cash flows</text>
+<rect x="58" y="395" width="434" height="37" rx="7" fill="#203849"/><text x="72" y="419">Dalio · macro scenarios and risk</text>
+<rect x="548" y="307" width="434" height="37" rx="7" fill="#203849"/><text x="562" y="331">Livermore · momentum and invalidation</text>
+<rect x="548" y="351" width="434" height="37" rx="7" fill="#203849"/><text x="562" y="375">Wyckoff · price and volume</text>
+<rect x="548" y="395" width="434" height="37" rx="7" fill="#203849"/><text x="562" y="419">Soros · catalysts and reflexivity</text>
+</g>
+<path d="M275 441 V462 H520 V477 M765 441 V462 H520" fill="none" stroke="#79aeda" stroke-width="2"/>
+<rect x="38" y="477" width="964" height="75" rx="12" fill="#234365" stroke="#78baf1"/>
+<text x="520" y="506" font-size="20" font-weight="700" text-anchor="middle">Arbiter · independent reports → scenario synthesis</text>
+<text x="520" y="530" text-anchor="middle" font-size="14">Consensus, objections, missing evidence, risks, conditions to revisit</text>
+<text x="520" y="587" font-size="15" text-anchor="middle" fill="#a9bed3">OpenAI-compatible local LLM (e.g. PocketPal) · no broker integration</text>
+<text x="520" y="608" font-size="13" text-anchor="middle" fill="#f3c788">Illustration, not a live screenshot or market recommendation.</text>
+</g></svg>
