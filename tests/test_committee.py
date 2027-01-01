@@ -93,6 +93,10 @@ class WebTests(unittest.TestCase):
         with urlopen(self.base+"/") as response:
             self.assertIn("MOEX Invest Committee",response.read().decode())
             self.assertEqual(response.headers["Cache-Control"],"no-store")
+    def test_notification_worker_served(self):
+        with urlopen(self.base+"/sw.js") as response:
+            self.assertIn("javascript",response.headers["Content-Type"])
+            self.assertIn("notificationclick",response.read().decode())
     def test_api(self):
         data=json.dumps({"mode":"swing","ticker":"SBER","question":"trend"}).encode()
         with patch("server.model_from_env",return_value=None):

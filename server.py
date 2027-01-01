@@ -21,7 +21,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(body)
     def reply_json(self, code, obj):
@@ -35,6 +35,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply_json(403, {"error":"Forbidden"})
         if self.path == "/":
             return self.respond(200, HTML.read_bytes(), "text/html; charset=utf-8")
+        if self.path == "/sw.js":
+            return self.respond(200, HTML.with_name("sw.js").read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/api/config":
             return self.reply_json(200, {"assets":ASSETS,"macro_sources":MANUAL_SOURCES})
         if self.path == "/api/macro":

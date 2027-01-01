@@ -54,6 +54,10 @@ The T-Invest panel uses explicit user-triggered read-only calls: GetAccounts / G
 
 For a swing signal, the app calculates a hypothetical position size with default **0.5% risk of capital**. The formula floors the minimum of the risk-limited and cash-limited lot count; uses an entry reference, invalidation/stop reference, lot size (ISS metadata where available, otherwise manual), and a configurable cost/slippage buffer. Target 2R is an illustrative scenario, not a forecast. Accept is disabled if the calculation is missing or size is zero. Gaps may exceed estimated losses; recheck current price and feasibility manually. **Accept / Reject** writes only a local idea decision to ignored `data/decisions.sqlite3`, never an order. No automatic trading, margin calculation, or real fill simulation.
 
+## Local notifications
+
+Enable notifications in the UI when using a supported secure browser context (localhost). A browser service worker displays a system notification when an active swing evaluation finishes with candidates, including the number with a calculated risk plan. Demo notifications are explicitly labeled. No tickers, account balances, tokens or personal details are revealed on the lock screen. No background scheduling while the page is closed, no external email/Telegram and no cloud push service.
+
 ## Interface previews
 
 Illustrative mockups based on the implemented web interface (not live screenshots):
