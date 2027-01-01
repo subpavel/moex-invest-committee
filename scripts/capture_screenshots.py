@@ -26,6 +26,7 @@ with subprocess.Popen(["python", "server.py"], cwd=root, env=env) as server:
             page.locator("#w0").wait_for()
             for index, weight in [(0, 30),(1,20),(3,10),(4,10),(5,5),(6,5),(7,10),(8,5),(9,5)]:
                 page.locator(f"#w{index}").fill(str(weight))
+            page.locator("#fetch_macro").uncheck()
             page.locator("#question").fill("Как портфель поведёт себя при изменении ставки?")
             page.locator("#context").fill("Учебный сценарий: концентрация, ликвидность и чувствительность фиксированных купонов.")
             page.locator("#go").click()
@@ -35,7 +36,7 @@ with subprocess.Popen(["python", "server.py"], cwd=root, env=env) as server:
             page.locator("#question").fill("Есть ли подтверждение тренда ценой и объёмом?")
             page.locator("#context").fill("Синтетическое демо. Не для реальных сделок.")
             page.locator("#go").click()
-            page.get_by_role("heading", name="Арбитр").wait_for()
+            page.get_by_role("heading", name="Арбитр · 20-day Donchian breakout with volume confirmation").wait_for()
             page.screenshot(path=root/"docs/swing-demo.png", full_page=True)
             browser.close()
     finally:

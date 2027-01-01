@@ -40,7 +40,7 @@ class CommitteeTests(unittest.TestCase):
         result=evaluate({"mode":"swing","ticker":"SBER","question":"trend"})
         self.assertTrue(result["demo_model"])
         self.assertIn("SYNTHETIC",result["snapshot"]["source"])
-        self.assertEqual([x["role"] for x in result["reports"]],["Livermore","Wyckoff","Soros"])
+        self.assertEqual([x["role"] for x in result["signal_reviews"][0]["reports"]],["Livermore","Wyckoff","Soros","Darvas","Raschke","ONeil","Seykota"])
     def test_iss_requires_permission(self):
         with patch("committee.request_json") as net, self.assertRaises(ValueError):
             swing_snapshot("SBER","iss","secret",False)
@@ -69,7 +69,7 @@ class CommitteeTests(unittest.TestCase):
             try:
                 local=LocalModel(f"http://127.0.0.1:{srv.server_port}/v1","test","test-api-key")
                 result=evaluate({"mode":"swing","ticker":"SBER","question":"trend"},local)
-                self.assertEqual(len(requests),4)
+                self.assertEqual(len(requests),8)
                 self.assertTrue(all(path=="/v1/chat/completions" and auth=="Bearer test-api-key" for path,auth,_ in requests))
                 self.assertNotIn("test-api-key",json.dumps(result))
             finally:
@@ -94,7 +94,7 @@ class WebTests(unittest.TestCase):
         data=json.dumps({"mode":"swing","ticker":"SBER","question":"trend"}).encode()
         with patch("server.model_from_env",return_value=None):
             with urlopen(Request(self.base+"/api/evaluate",data=data,headers={"Content-Type":"application/json"})) as response:
-                self.assertEqual(len(json.load(response)["reports"]),3)
+                self.assertEqual(len(json.load(response)["signal_reviews"][0]["reports"]),7)
     def test_reject_cross_origin(self):
         with self.assertRaises(HTTPError) as result:
             urlopen(Request(self.base+"/api/evaluate",data=b"{}",headers={"Origin":"https://evil.example","Content-Type":"application/json"}))

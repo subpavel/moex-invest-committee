@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
+from macro import collect_macro, manual_macro
+from strategies import analyze_daily, synthetic_bars
 
 ROLES = {
     "portfolio": {
@@ -20,6 +22,10 @@ ROLES = {
         "Livermore": "Школа Джесси Ливермора: тренд, подтверждение цены, не ловить падающие ножи, условия отмены гипотезы и риск.",
         "Wyckoff": "Школа Ричарда Вайкоффа: цена и объём, диапазон, возможное накопление/распределение; без стакана не утверждай действия крупных игроков.",
         "Soros": "Школа Джорджа Сороса: катализаторы, ожидания рынка, обратные связи и альтернативные сценарии; не предсказывай новости.",
+        "Darvas": "Школа Николаса Дарваса: консолидация в диапазоне, подтверждённый пробой, риск ложного пробоя и условия отмены гипотезы.",
+        "Raschke": "Школа Линды Брэдфорд Рашке: короткие свинговые движения, возврат к среднему в диапазоне, разворот и ловушки против тренда. Отделяй гипотезу от подтверждённого сетапа.",
+        "ONeil": "Школа Уильяма О’Нила: относительная сила, рост прибыли и выручки, новые драйверы и рыночный режим. Если фундаментальные данные не представлены, не изображай CAN SLIM скрининг.",
+        "Seykota": "Школа Эда Сейкоты: формализуемые правила следования тренду, риск на сделку, дисциплина выхода. Не утверждай, что правило прибыльно без вневыборочного теста.",
     },
 }
 ASSETS = (
@@ -35,6 +41,7 @@ SYSTEM = (
     "Не выдавай предположения за факты, не поддакивай. Укажи тезис, контраргумент, "
     "ключевой риск, недостающие данные и проверяемое условие пересмотра. "
     "Не выдумывай цены, рейтинги, новости, прогнозы или доходность. Не размещай сделки. "
+    "Макропрогноз отличай от факта, официальную позицию от интерпретации сентимента; указывай дату и пропуски. "
     "Если данные демонстрационные, не делай выводов о реальном рынке."
 )
 
@@ -92,7 +99,7 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
     asof = datetime.now(timezone.utc)
     if source == "demo":
         return {"source": "SYNTHETIC DEMO — NOT MARKET DATA", "ticker": ticker, "as_of": asof.isoformat(),
-                "last_close": 101.5, "return_10_bars_pct": 1.5, "volume_ratio": 1.2,
+                "last_close": 104, "volume_ratio": 2.0, "strategy_scan": analyze_daily(synthetic_bars(), synthetic=True),
                 "limitations": "Вымышленные значения исключительно для теста интерфейса."}
     if source != "iss":
         raise ValueError("Неизвестный источник")
@@ -100,8 +107,8 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
         raise ValueError("Подтвердите право на обработку MOEX данных в аналитической системе")
     if not isinstance(certificate, str) or len(certificate) > 4096 or not re.fullmatch(r"[\x21\x23-\x2b\x2d-\x3a\x3c-\x5b\x5d-\x7e]*", certificate):
         raise ValueError("Некорректный сертификат ISS")
-    params = urlencode({"from": (asof.date() - timedelta(days=70)).isoformat(),
-                        "till": asof.date().isoformat(), "interval": 24, "iss.meta": "off",
+    params = urlencode({"from": (asof.date() - timedelta(days=160)).isoformat(),
+                        "till": (asof.astimezone(timezone(timedelta(hours=3))).date()-timedelta(days=1)).isoformat(), "interval": 24, "iss.meta": "off",
                         "iss.only": "candles", "candles.columns": "begin,open,high,low,close,volume"})
     # MVP supports Main Market stocks only (TQBR). Futures/bonds are separate adapters.
     url = f"https://iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities/{quote(ticker, safe='')}/candles.json?{params}"
@@ -110,7 +117,9 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
     try:
         block = result["candles"]
         bars = [dict(zip(block["columns"], row)) for row in block["data"]]
-        bars = sorted(bars, key=lambda row: row["begin"])[-20:]
+        cutoff = asof.astimezone(timezone(timedelta(hours=3))).date()
+        bars = [b for b in bars if datetime.fromisoformat(b["begin"]).date() < cutoff]
+        bars = sorted(bars, key=lambda row: row["begin"])[-80:]
         closes = [float(b["close"]) for b in bars]
         volumes = [float(b["volume"]) for b in bars]
         if len(bars) < 2 or not all(math.isfinite(x) and x > 0 for x in closes) or not all(math.isfinite(x) and x >= 0 for x in volumes):
@@ -122,7 +131,7 @@ def swing_snapshot(ticker, source, certificate="", permitted=False):
             "retrieved_at": asof.isoformat(), "last_bar": bars[-1]["begin"], "last_close": closes[-1],
             "return_sample_pct": round((closes[-1] / closes[0]-1)*100, 2),
             "volume_ratio": round(volumes[-1] / avg, 2) if avg else None,
-            "bars": bars[-10:], "limitations": "Последняя дневная свеча может быть незавершённой; проверь актуальность."}
+            "bars": bars[-10:], "strategy_scan": analyze_daily(bars), "limitations": "Только завершившиеся календарные дни по Москве, без текущей дневной свечи; проверь актуальность и пропуски."}
 
 class LocalModel:
     def __init__(self, base_url, model, key=""):
@@ -144,6 +153,17 @@ class LocalModel:
         except (KeyError, IndexError, TypeError, ValueError):
             raise ValueError("Модель вернула пустой или непригодный ответ") from None
 
+def review_committee(mode, evidence, question, context, model, candidate=None):
+    prompt = json.dumps({"question":question,"evidence":evidence,"user_context_unverified":context,"candidate":candidate}, ensure_ascii=False,separators=(",",":"))
+    reports=[]
+    for name,instructions in ROLES[mode].items():
+        report=model.ask(SYSTEM+" "+instructions,prompt) if model else "ДЕМО: "+instructions+" Настоящее заключение требует подключения модели."
+        reports.append({"role":name,"report":report})
+    digest=[{"role":r["role"],"report":r["report"][:1100],"truncated":len(r["report"])>1100} for r in reports]
+    judge_system=SYSTEM+" Ты арбитр. Сопоставь независимые заключения. Укажи аргументы за, против, риски, данные для повторной проверки; не форсируй консенсус. Для кандидата: подтвердить для дальнейшего исследования, отклонить или отложить. Не рекомендуй сделки."
+    synthesis=model.ask(judge_system,json.dumps({"input":json.loads(prompt),"reports":digest},ensure_ascii=False)) if model else "ДЕМО: комитет и арбитр не выносили реального заключения."
+    return {"reports":reports,"synthesis":synthesis}
+
 def evaluate(payload, model=None):
     if not isinstance(payload, dict) or payload.get("mode") not in ROLES:
         raise ValueError("Выберите режим")
@@ -156,18 +176,24 @@ def evaluate(payload, model=None):
         raise ValueError("Контекст не должен превышать 5000 символов")
     snapshot = portfolio_snapshot(payload.get("weights", {})) if mode == "portfolio" else swing_snapshot(
         payload.get("ticker"), payload.get("source", "demo"), payload.get("certificate", ""), payload.get("permitted", False))
-    prompt = json.dumps({"question": question, "evidence": snapshot, "user_context_unverified": context},
-                        ensure_ascii=False, separators=(",", ":"))
-    reports = []
-    for name, instructions in ROLES[mode].items():
-        if model:
-            report = model.ask(SYSTEM + " " + instructions, prompt)
-        else:
-            report = "ДЕМО: " + instructions + " Настоящее заключение требует подключения модели."
-        reports.append({"role": name, "report": report})
-    judge_system = SYSTEM + " Ты арбитр. Сопоставь независимые заключения; не форсируй консенсус. Дай сценарии и неопределённости. Не рекомендуй сделки."
-    verdict = model.ask(judge_system, json.dumps({"input": json.loads(prompt), "reports": reports}, ensure_ascii=False)) if model else "ДЕМО: арбитр получит независимые заключения при подключении модели."
-    return {"mode":mode, "snapshot":snapshot, "reports":reports, "synthesis":verdict, "demo_model":model is None,
+    if mode == "portfolio":
+        snapshot["macro_manual"] = manual_macro(payload.get("macro_notes"))
+        snapshot["macro_public"] = collect_macro() if payload.get("fetch_macro") is True else {
+            "status":"not_requested", "note":"Автоматический макроснимок отключён; не придумывай данные."}
+    candidates=snapshot.get("strategy_scan",{}).get("candidates",[]) if mode=="swing" else []
+    reviews=[]
+    if candidates:
+        # Keep each candidate independent; avoid sending other candidates to its reviewers.
+        evidence={k:v for k,v in snapshot.items() if k!="strategy_scan"}
+        for candidate in candidates:
+            judged=review_committee(mode,evidence,question,context,model,candidate)
+            reviews.append({"candidate":candidate,**judged})
+        primary=reviews[0]
+    else:
+        primary=review_committee(mode,snapshot,question,context,model)
+    return {"mode":mode,"snapshot":snapshot,"reports":primary["reports"] if not reviews else [],
+            "synthesis":primary["synthesis"] if not reviews else "Смотри отдельное заключение по каждому кандидату.",
+            "signal_reviews":reviews,"demo_model":model is None,
             "disclaimer":"Исследовательский инструмент. Не индивидуальная инвестиционная рекомендация."}
 
 def model_from_env():

@@ -3,6 +3,7 @@ import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from committee import ASSETS, evaluate, model_from_env
+from macro import MANUAL_SOURCES, collect_macro
 
 PORT = 8765
 HTML = Path(__file__).with_name("index.html")
@@ -32,7 +33,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/":
             return self.respond(200, HTML.read_bytes(), "text/html; charset=utf-8")
         if self.path == "/api/config":
-            return self.reply_json(200, {"assets":ASSETS})
+            return self.reply_json(200, {"assets":ASSETS,"macro_sources":MANUAL_SOURCES})
+        if self.path == "/api/macro":
+            return self.reply_json(200, collect_macro())
         return self.reply_json(404, {"error":"Not found"})
     def do_POST(self):
         if not self.trusted():
