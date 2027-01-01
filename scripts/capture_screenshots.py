@@ -33,6 +33,7 @@ with subprocess.Popen(["python", "server.py"], cwd=root, env=env) as server:
             page.get_by_role("heading", name="Арбитр").wait_for()
             page.screenshot(path=root/"docs/portfolio-demo.png", full_page=True)
             page.locator("#mode").select_option("swing")
+            page.locator("#source").select_option("demo")
             page.locator("#capital_rub").fill("100000")
             page.locator("#cash_limit_rub").fill("20000")
             page.locator("#question").fill("Есть ли подтверждение тренда ценой и объёмом?")

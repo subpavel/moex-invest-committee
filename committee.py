@@ -11,7 +11,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from macro import collect_macro, manual_macro
 from strategies import analyze_daily, synthetic_bars
-from risk import risk_plan
+from risk import risk_plan, futures_risk_plan
 
 ROLES = {
     "portfolio": {
@@ -42,6 +42,7 @@ SYSTEM = (
     "Не выдавай предположения за факты, не поддакивай. Укажи тезис, контраргумент, "
     "ключевой риск, недостающие данные и проверяемое условие пересмотра. "
     "Не выдумывай цены, рейтинги, новости, прогнозы или доходность. Не размещай сделки. "
+    "RUONIA и привязка купона к ключевой ставке относятся к флоатерам, индексируемый номинал отдельно. "
     "Макропрогноз отличай от факта, официальную позицию от интерпретации сентимента; указывай дату и пропуски. "
     "Если данные демонстрационные, не делай выводов о реальном рынке."
 )
@@ -184,8 +185,17 @@ def evaluate(payload, model=None):
         raise ValueError("Вопрос: от 1 до 1800 символов")
     if not isinstance(context, str) or len(context) > 5000:
         raise ValueError("Контекст не должен превышать 5000 символов")
-    snapshot = portfolio_snapshot(payload.get("weights", {})) if mode == "portfolio" else swing_snapshot(
-        payload.get("ticker"), payload.get("source", "demo"), payload.get("certificate", ""), payload.get("permitted", False))
+    if mode == "portfolio":
+        snapshot=portfolio_snapshot(payload.get("weights", {}))
+    elif payload.get("source")=="tbank":
+        from broker import market_snapshot
+        snapshot=market_snapshot(payload.get("broker_mode"),payload.get("broker_token"),payload.get("instrument_uid"),payload.get("universe"))
+    else:
+        snapshot=swing_snapshot(payload.get("ticker"),payload.get("source","demo"),payload.get("certificate",""),payload.get("permitted",False))
+        if payload.get("source")=="iss":
+            if payload.get("universe","tier1") not in ("tier1","tier2","illiquid"):raise ValueError("В ISS пока поддерживаются только акции TQBR")
+            snapshot["universe_key"]=payload.get("universe","tier1")
+            snapshot["higher_risk"]=snapshot["universe_key"]=="illiquid"
     if mode == "portfolio":
         snapshot["macro_manual"] = manual_macro(payload.get("macro_notes"))
         snapshot["macro_public"] = collect_macro() if payload.get("fetch_macro") is True else {
@@ -198,8 +208,10 @@ def evaluate(payload, model=None):
         # Keep each candidate independent; avoid sending other candidates to its reviewers.
         evidence={k:v for k,v in snapshot.items() if k!="strategy_scan"}
         for candidate in candidates:
-            plan=risk_plan(candidate,config,snapshot.get("lot_size"),
-                           snapshot.get("currency") or config.get("currency",""))
+            if snapshot.get("instrument_type")=="futures":
+                plan=futures_risk_plan(candidate,config,snapshot.get("contract",{}),snapshot.get("universe_key"))
+            else:
+                plan=risk_plan(candidate,config,snapshot.get("lot_size"),snapshot.get("currency") or config.get("currency",""))
             judged=review_committee(mode,{**evidence,"hypothetical_risk_plan":plan},question,context,model,candidate)
             reviews.append({"candidate":candidate,"risk_plan":plan,**judged})
         primary=reviews[0]

@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from committee import ASSETS, evaluate, model_from_env
 from macro import MANUAL_SOURCES, collect_macro
-from broker import accounts, portfolio
+from broker import accounts, portfolio, find_instruments, UNIVERSES
 from decisions import Journal
 JOURNAL = Journal()
 
@@ -38,14 +38,14 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/sw.js":
             return self.respond(200, HTML.with_name("sw.js").read_bytes(), "text/javascript; charset=utf-8")
         if self.path == "/api/config":
-            return self.reply_json(200, {"assets":ASSETS,"macro_sources":MANUAL_SOURCES})
+            return self.reply_json(200, {"assets":ASSETS,"macro_sources":MANUAL_SOURCES,"universes":UNIVERSES})
         if self.path == "/api/macro":
             return self.reply_json(200, collect_macro())
         return self.reply_json(404, {"error":"Not found"})
     def do_POST(self):
         if not self.trusted():
             return self.reply_json(403, {"error":"Forbidden"})
-        if self.path not in ("/api/evaluate","/api/broker/accounts","/api/broker/portfolio","/api/decision"):
+        if self.path not in ("/api/evaluate","/api/broker/accounts","/api/broker/portfolio","/api/broker/find","/api/decision"):
             return self.reply_json(404, {"error":"Not found"})
         if self.headers.get_content_type() != "application/json":
             return self.reply_json(415, {"error":"JSON required"})
@@ -55,6 +55,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Недопустимый размер запроса")
             payload = json.loads(self.rfile.read(length))
             if not isinstance(payload,dict):raise ValueError("JSON object required")
+            if self.path=="/api/broker/find":
+                return self.reply_json(200,find_instruments(payload.get("mode"),payload.get("token"),payload.get("query")))
             if self.path=="/api/broker/accounts":
                 return self.reply_json(200,accounts(payload.get("mode"),payload.get("token")))
             if self.path=="/api/broker/portfolio":
