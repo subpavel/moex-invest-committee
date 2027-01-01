@@ -1,0 +1,37 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+android {
+    namespace 'io.github.subpavel.moexcommittee'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'io.github.subpavel.moexcommittee'
+        minSdk 26
+        targetSdk 35
+        ndk { abiFilters 'arm64-v8a', 'x86_64' }
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+// Only shared runtime code/UI, never secrets, data, or user files.
+def stageShared = tasks.register('stageSharedPython', Sync) {
+    from(rootProject.projectDir.parentFile) {
+        include 'broker.py', 'committee.py', 'decisions.py', 'macro.py', 'risk.py',
+                'server.py', 'strategies.py', 'index.html', 'sw.js'
+    }
+    into layout.buildDirectory.dir('generated/sharedPython')
+}
+chaquopy {
+    defaultConfig { version = '3.12' }
+    sourceSets {
+        getByName('main') { srcDir(layout.buildDirectory.dir('generated/sharedPython')) }
+    }
+}
+tasks.configureEach {
+    if (name == 'preBuild' || name.matches('merge.*PythonSources')) dependsOn stageShared
+}
