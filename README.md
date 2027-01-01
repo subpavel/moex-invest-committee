@@ -24,6 +24,12 @@ python server.py
 
 These are placeholders. Use a trusted network; plain HTTP doesn't encrypt prompts or the key. The website binds only to localhost; run it on the device used to access it (or use an authenticated encrypted tunnel). It is not a public web service. Model responses may take minutes. For the arbiter, use an adequately sized model context (start around 8K–16K if memory allows); long context and reports may otherwise be truncated or rejected.
 
+## Android
+
+A standalone Android application embeds the same Python backend and web UI in an app-private process through Chaquopy. No separate web server is required. See [Android README](android/README.md).
+
+GitHub Actions builds a debug-signed APK on pull requests and attaches it as a workflow artifact. When changes are merged to main, a successful build publishes a pre-release APK in GitHub Releases. Debug builds may use different signing keys on different runners; later updates may require uninstalling unless a stable signing configuration is added. No Google Play distribution or production signing is claimed.
+
 ## Two committees
 
 | Long-term asset allocation | Swing research |
@@ -31,10 +37,10 @@ These are placeholders. Use a trusted network; plain HTTP doesn't encrypt prompt
 | Graham — margin of safety, credit and rates | Livermore — trends and invalidation |
 | Buffett — quality, cash flows, opportunity cost | Wyckoff — price and volume |
 | Dalio — scenario diversification | Soros — catalysts and reflexivity |
-| | Darvas — range breakout |
-| | Raschke — short-term reversals and mean reversion |
-| | O'Neil — fundamental growth and relative strength |
-| | Seykota — systematic trend and risk |
+| Marks — credit cycles and liquidity | Darvas — range breakout |
+| Templeton — global contrarian allocation | Raschke — short-term reversals and mean reversion |
+| Keynes — monetary and fiscal conditions | O'Neil — fundamental growth and relative strength |
+| Raschke — timing discipline and risk | Seykota — systematic trend and risk |
 
 Each analyst sees the same input independently. An arbiter compares their reports; it is not a vote that mechanically guarantees correctness. Reference for the Graham/Buffett school: [Berkshire's 1992 letter](https://www.berkshirehathaway.com/letters/1992.html). Other roles are high-level analytical interpretations, not historical quotations or validated strategies. Reading: Darvas, *How I Made $2 Million in the Stock Market*; Raschke and Connors, *Street Smarts*; O'Neil, *How to Make Money in Stocks*; [Seykota's Trading Tribe FAQ](https://www.seykota.com/tt/Aggregation/Seykota_FAQ-1.html).
 
@@ -52,7 +58,7 @@ Read [MOEX ISS documentation](https://docshub.moex.com/docs/protocols/ISS/develo
 
 The T-Invest panel uses explicit user-triggered read-only calls: GetAccounts / GetPortfolio (real) or GetSandboxAccounts / GetSandboxPortfolio (sandbox). Use a sandbox token for sandbox, a **read-only token** for real. The token exists only in the local form/current request, is forwarded only to the selected official bank host, and is not included in LLM prompts, logs, or stored records. See [T-Invest token scopes](https://developer.tbank.ru/invest/intro/intro/token) and [REST endpoints](https://developer.tbank.ru/invest/intro/developer/protocols/). The imported total portfolio value can prefill capital; actual holdings are displayed locally, not automatically passed to the LLM. Account value is NOT cash available for a trade: input a separate cash/position limit. No actual token or live account was tested here.
 
-For a swing signal, the app calculates a hypothetical position size with default **0.5% risk of capital**. The formula floors the minimum of the risk-limited and cash-limited lot count; uses an entry reference, invalidation/stop reference, lot size (ISS metadata where available, otherwise manual), and a configurable cost/slippage buffer. Target 2R is an illustrative scenario, not a forecast. Accept is disabled if the calculation is missing or size is zero. Gaps may exceed estimated losses; recheck current price and feasibility manually. **Accept / Reject** writes only a local idea decision to ignored `data/decisions.sqlite3`, never an order. No automatic trading, margin calculation, or real fill simulation.
+For a swing signal, the app calculates a hypothetical position size with default **0.5% risk of capital**. The formula floors the minimum of the risk-limited and cash-limited lot count; uses an entry reference, invalidation/stop reference, lot size (ISS metadata where available, otherwise manual), and a configurable cost/slippage buffer. Target 2R is an illustrative scenario, not a forecast. Accept is disabled if the calculation is missing or size is zero. Gaps may exceed estimated losses; recheck current price and feasibility manually. **Accept / Reject** writes only a local idea decision to ignored `data/decisions.sqlite3`, never an order. No automatic trading, broker margin simulation, or real fill simulation.
 
 ## Local notifications
 
@@ -91,3 +97,7 @@ python -m unittest discover -s tests -v
 MVP limitations: only a local single-user server, text reports, no live subscription validation in CI, official decision, curve, FX, analyst forecast table and headlines on demand (actual federal budget and official baseline forecast ranges still manual), no P&L forecasts or backtest yet. Future: versioned evidence, paper-trading journal, dated snapshots, scenario stress tests, walk-forward evaluation, source adapters for macroeconomic data, ratings and news. This is research software, not investment advice.
 
 Floating-coupon classes include RUONIA- and key-rate-linked coupons; inflation-linked principal (OFZ-IN) stays separate. VDO floaters remain a distinct high-credit-risk class.
+
+### Swing watchlist
+
+The watchlist includes IMOEX; CNY/RUB and USD/RUB; gold and silver; RGBI; Brent, natural gas and coffee; Bitcoin and Ethereum; NASDAQ, SPY, DJI, SOX; Hang Seng, Alibaba, Baidu, Xiaomi; Anthropic, Nvidia, Nebius; Korea and Brazil. These are underlying research topics, not a promise of availability or exact broker symbols. Use the broker search and explicit instrument selection for any actual analysis; unavailable underlying instruments cannot be scanned. Three dated illustrative hypotheses (2027-01-01) are included for CNY/RUB, SOX and RGBI; no live trade signals or instructions are implied.

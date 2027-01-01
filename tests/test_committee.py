@@ -35,8 +35,8 @@ class CommitteeTests(unittest.TestCase):
     def test_independent_and_judge(self):
         model=FakeModel()
         result=evaluate({"mode":"portfolio","question":"risk","weights":{ASSETS[0]:100}},model)
-        self.assertEqual([x["role"] for x in result["reports"]],["Graham","Buffett","Dalio"])
-        self.assertEqual(len(model.calls),4)
+        self.assertEqual([x["role"] for x in result["reports"]],["Graham","Buffett","Dalio","Marks","Templeton","Keynes","Raschke"])
+        self.assertEqual(len(model.calls),8)
         self.assertEqual(model.calls[0][1],model.calls[1][1])
         self.assertIn("Report 3",model.calls[-1][1])
     def test_swing_demo(self):
